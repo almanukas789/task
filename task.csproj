@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.0" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Remove="Tests\**" />
+        <Compile Remove="task.Tests\**" />
+        <Content Remove="Tests\**" />
+        <Content Remove="task.Tests\**" />
+        <EmbeddedResource Remove="Tests\**" />
+        <EmbeddedResource Remove="task.Tests\**" />
+        <None Remove="Tests\**" />
+        <None Remove="task.Tests\**" />
+    </ItemGroup>
+
+</Project>
