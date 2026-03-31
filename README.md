@@ -9,35 +9,6 @@ ASP.NET Core 9.0 Blazor aplikacija klientų duomenų valdymui su pašto indeksų
 - **Klientų sąrašas** - duomenų bazės įrašų atvaizdavimas
 - **Veiksmų istorija** - visų operacijų logavimas duomenų bazėje
 
-## Architektūra
-
-Projektas naudoja švarios architektūros principus (Clean Architecture) su sluoksniavimu:
-
-- **Models** - duomenų modeliai (Client, ActionLog)
-- **Data** - Entity Framework Core DbContext
-- **Repositories** - duomenų prieigos sluoksnis (LINQ užklausos)
-- **Gateway** - išorinių API integracija (postit.lt)
-- **Services** - verslo logikos sluoksnis
-- **Components** - Blazor UI komponentai
-
-```
-┌─────────────────────┐
-│   Blazor UI Layer   │
-└──────────┬──────────┘
-           │
-┌──────────▼──────────┐
-│  Services Layer     │
-└──────┬───────┬──────┘
-       │       │
-   ┌───▼───┐ ┌▼────────┐
-   │ Repos │ │ Gateway │
-   └───┬───┘ └┬────────┘
-       │      │
-   ┌───▼───┐ ┌▼────────┐
-   │ MSSQL │ │postit.lt│
-   └───────┘ └─────────┘
-```
-
 ## Reikalavimai (Prerequisites)
 
 - **.NET 9 SDK** - [parsisiųsti](https://dotnet.microsoft.com/download/dotnet/9.0)
@@ -139,17 +110,6 @@ Atidarykite naršyklėje: `https://localhost:7083` arba `http://localhost:5181`
 5. Bus rodomas pranešimas su importuotų klientų skaičiumi
 6. Dublikatai (pagal Name + Address) bus praleisti
 
-**JSON failo formatas:**
-```json
-[
-  {
-    "Name": "UAB \"Gintarinė vaistinė\" fil. nr. 2",
-    "Address": "Liepų al. 3-1B, Panevėžys",
-    "PostCode": ""
-  }
-]
-```
-
 ### 2. Atnaujinti pašto indeksus
 
 1. **Klientai** puslapyje spauskite **"Atnaujinti pašto indeksus"**
@@ -165,47 +125,6 @@ Klientų lentelėje matysite:
 - Pavadinimą
 - Adresą
 - Pašto indeksą (jei gautas)
-
-## Projekto struktūra
-
-Clean Architecture su aiškiu sluoksniaviimu:
-
-```
-task/
-├── klientai.json                      # Pavyzdinis JSON failas
-├── appsettings.json                   # Konfigūracija (git ignored)
-├── appsettings.example.json           # Konfigūracijos šablonas
-├── Program.cs                         # DI registracija
-├── DTOs/                              # Data Transfer Objects
-│   ├── ClientDto.cs                   # JSON import/export
-│   └── PostItResponseDto.cs           # API response mapping
-├── Models/                            # Domain Entities
-│   ├── Client.cs                      # EF entity
-│   ├── ActionLog.cs                   # Audit log entity
-│   └── PostCodeCache.cs               # Cache entity
-├── Data/
-│   └── AppDbContext.cs                # EF Core DbContext
-├── Repositories/                      # Data Access Layer
-│   ├── IClientRepository.cs
-│   ├── ClientRepository.cs
-│   ├── IActionLogRepository.cs
-│   ├── ActionLogRepository.cs
-│   ├── IPostCodeCacheRepository.cs
-│   └── PostCodeCacheRepository.cs
-├── Gateway/                           # External API Integration
-│   ├── IPostItGateway.cs
-│   └── PostItGateway.cs
-├── Services/                          # Business Logic Layer
-│   ├── IClientService.cs
-│   └── ClientService.cs
-├── Components/                        # Presentation Layer
-│   ├── Pages/
-│   │   └── Home.razor                 # Main UI (file upload + list)
-│   └── Layout/
-│       └── NavMenu.razor
-└── Scripts/
-    └── CreateDatabase.sql
-```
 
 ## Technologijos
 
@@ -257,7 +176,3 @@ Patikrinkite:
 - `appsettings.json` su tikrais duomenimis yra `.gitignore` sąraše
 - Niekada necommitinkite tikrų API raktų ar connection string'ų
 - Naudokite `appsettings.example.json` kaip šabloną kitiems
-
-## Licencija
-
-Šis projektas yra mokomasis pavyzdys.
