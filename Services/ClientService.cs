@@ -13,17 +13,20 @@ public class ClientService : IClientService
     private readonly IActionLogRepository _actionLogRepository;
     private readonly IPostCodeCacheRepository _postCodeCacheRepository;
     private readonly IPostItGateway _postItGateway;
+    private readonly ILogger<ClientService> _logger;
 
     public ClientService(
         IClientRepository clientRepository,
         IActionLogRepository actionLogRepository,
         IPostCodeCacheRepository postCodeCacheRepository,
-        IPostItGateway postItGateway)
+        IPostItGateway postItGateway,
+        ILogger<ClientService> logger)
     {
         _clientRepository = clientRepository;
         _actionLogRepository = actionLogRepository;
         _postCodeCacheRepository = postCodeCacheRepository;
         _postItGateway = postItGateway;
+        _logger = logger;
     }
 
     public async Task<int> ImportClientsAsync(Stream fileStream)
@@ -77,15 +80,15 @@ public class ClientService : IClientService
             var cachedPostCode = await _postCodeCacheRepository.GetPostCodeByAddressAsync(client.Address);
 
             string? postCode;
-            
+
             if (cachedPostCode != null)
             {
                 postCode = cachedPostCode;
             }
             else
             {
-                postCode = await _postItGateway.GetPostCodeAsync(client.Address);
-                
+                postCode = await FetchPostCodeFromApiAsync(client.Address);
+
                 if (!string.IsNullOrWhiteSpace(postCode))
                 {
                     await _postCodeCacheRepository.AddAsync(client.Address, postCode);
@@ -114,5 +117,30 @@ public class ClientService : IClientService
     public async Task<List<Client>> GetAllClientsAsync()
     {
         return await _clientRepository.GetAllAsync();
+    }
+
+    private async Task<string?> FetchPostCodeFromApiAsync(string address)
+    {
+        try
+        {
+            var response = await _postItGateway.GetPostCodeAsync(address);
+
+            if (response?.Success != true || response.Data == null || response.Data.Count == 0)
+            {
+                _logger.LogWarning("No postal code found for address: {Address}", address);
+                return null;
+            }
+
+            var rawPostCode = response.Data[0].PostCode;
+
+            if (rawPostCode == null) return null;
+
+            return $"{PostItConfigKeys.PostCodePrefix}{rawPostCode}";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching postal code for address: {Address}", address);
+            return null;
+        }
     }
 }

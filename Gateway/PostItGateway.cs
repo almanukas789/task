@@ -7,8 +7,6 @@ namespace task.Gateway;
 
 public class PostItGateway : IPostItGateway
 {
-    private const string PostCodePrefix = "LT-";
-
     private readonly HttpClient _httpClient;
     private readonly string _apiUrl;
     private readonly string _apiKey;
@@ -22,51 +20,28 @@ public class PostItGateway : IPostItGateway
         _logger = logger;
     }
 
-    public async Task<string?> GetPostCodeAsync(string address)
+    public async Task<PostItResponseDto?> GetPostCodeAsync(string address)
     {
-        try
+        var encodedAddress = Uri.EscapeDataString(address);
+        var url = $"{_apiUrl}?term={encodedAddress}&key={_apiKey}";
+
+        var response = await _httpClient.GetAsync(url);
+
+        if (!response.IsSuccessStatusCode)
         {
-            var encodedAddress = Uri.EscapeDataString(address);
-            var url = $"{_apiUrl}?term={encodedAddress}&key={_apiKey}";
-            
-            var response = await _httpClient.GetAsync(url);
-            
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogWarning("PostIt API returned status code: {StatusCode} for address: {Address}", 
-                    response.StatusCode, address);
-                return null;
-            }
-
-            var content = await response.Content.ReadAsStringAsync();
-            _logger.LogInformation("PostIt API response for {Address}: {Content}", address, content);
-            
-            var options = new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            };
-            
-            var result = JsonSerializer.Deserialize<PostItResponseDto>(content, options);
-
-            if (result?.Success == true && result.Data != null && result.Data.Count > 0)
-            {
-                var firstResult = result.Data[0];
-                if (firstResult.PostCode != null)
-                {
-                    var postCode = $"{PostCodePrefix}{firstResult.PostCode}";
-                    _logger.LogInformation("Found postal code {PostCode} for address: {Address}", postCode, address);
-                    return postCode;
-                }
-            }
-
-            _logger.LogWarning("No postal code found in API response for address: {Address}. Success: {Success}, Data count: {DataCount}", 
-                address, result?.Success, result?.Data?.Count ?? 0);
+            _logger.LogWarning("PostIt API returned status code: {StatusCode} for address: {Address}",
+                response.StatusCode, address);
             return null;
         }
-        catch (Exception ex)
+
+        var content = await response.Content.ReadAsStringAsync();
+        _logger.LogInformation("PostIt API response for {Address}: {Content}", address, content);
+
+        var options = new JsonSerializerOptions
         {
-            _logger.LogError(ex, "Error calling PostIt API for address: {Address}", address);
-            return null;
-        }
+            PropertyNameCaseInsensitive = true
+        };
+
+        return JsonSerializer.Deserialize<PostItResponseDto>(content, options);
     }
 }

@@ -1,5 +1,7 @@
+using Microsoft.Extensions.Logging;
 using Moq;
 using task.Constants;
+using task.DTOs;
 using task.Gateway;
 using task.Models;
 using task.Repositories;
@@ -14,6 +16,7 @@ public class ClientServiceTests
     private Mock<IActionLogRepository> _actionLogRepositoryMock = null!;
     private Mock<IPostCodeCacheRepository> _postCodeCacheRepositoryMock = null!;
     private Mock<IPostItGateway> _postItGatewayMock = null!;
+    private Mock<ILogger<ClientService>> _loggerMock = null!;
 
     [SetUp]
     public void Setup()
@@ -22,14 +25,22 @@ public class ClientServiceTests
         _actionLogRepositoryMock = new Mock<IActionLogRepository>();
         _postCodeCacheRepositoryMock = new Mock<IPostCodeCacheRepository>();
         _postItGatewayMock = new Mock<IPostItGateway>();
+        _loggerMock = new Mock<ILogger<ClientService>>();
     }
 
     private ClientService CreateService() => new(
         _clientRepositoryMock.Object,
         _actionLogRepositoryMock.Object,
         _postCodeCacheRepositoryMock.Object,
-        _postItGatewayMock.Object
+        _postItGatewayMock.Object,
+        _loggerMock.Object
     );
+
+    private static PostItResponseDto CreateApiResponse(string postCode) => new()
+    {
+        Success = true,
+        Data = new List<PostItDataDto> { new() { PostCode = postCode } }
+    };
 
     [Test]
     public async Task ImportClientsAsync_WhenClientDoesNotExist_ImportsAndReturnsCount()
@@ -104,7 +115,7 @@ public class ClientServiceTests
 
         _clientRepositoryMock.Setup(r => r.GetAllAsync()).ReturnsAsync(clients);
         _postCodeCacheRepositoryMock.Setup(r => r.GetPostCodeByAddressAsync("Gatvė 1, Vilnius")).ReturnsAsync((string?)null);
-        _postItGatewayMock.Setup(g => g.GetPostCodeAsync("Gatvė 1, Vilnius")).ReturnsAsync("LT-01001");
+        _postItGatewayMock.Setup(g => g.GetPostCodeAsync("Gatvė 1, Vilnius")).ReturnsAsync(CreateApiResponse("01001"));
         _postCodeCacheRepositoryMock.Setup(r => r.AddAsync("Gatvė 1, Vilnius", "LT-01001")).Returns(Task.CompletedTask);
         _clientRepositoryMock.Setup(r => r.UpdateAsync(It.IsAny<Client>())).Returns(Task.CompletedTask);
         _actionLogRepositoryMock.Setup(r => r.AddAsync(It.IsAny<ActionLog>())).Returns(Task.CompletedTask);
@@ -128,7 +139,7 @@ public class ClientServiceTests
 
         _clientRepositoryMock.Setup(r => r.GetAllAsync()).ReturnsAsync(clients);
         _postCodeCacheRepositoryMock.Setup(r => r.GetPostCodeByAddressAsync(It.IsAny<string>())).ReturnsAsync((string?)null);
-        _postItGatewayMock.Setup(g => g.GetPostCodeAsync(It.IsAny<string>())).ReturnsAsync((string?)null);
+        _postItGatewayMock.Setup(g => g.GetPostCodeAsync(It.IsAny<string>())).ReturnsAsync((PostItResponseDto?)null);
 
         var result = await CreateService().UpdatePostCodesAsync();
 

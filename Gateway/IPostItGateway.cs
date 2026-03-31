@@ -1,6 +1,8 @@
+using task.DTOs;
+
 namespace task.Gateway;
 
 public interface IPostItGateway
 {
-    Task<string?> GetPostCodeAsync(string address);
+    Task<PostItResponseDto?> GetPostCodeAsync(string address);
 }
