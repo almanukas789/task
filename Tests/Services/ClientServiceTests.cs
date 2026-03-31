@@ -115,7 +115,7 @@ public class ClientServiceTests
         _postItGatewayMock.Verify(g => g.GetPostCodeAsync("Gatvė 1, Vilnius"), Times.Once);
         _postCodeCacheRepositoryMock.Verify(r => r.AddAsync("Gatvė 1, Vilnius", "LT-01001"), Times.Once);
         _actionLogRepositoryMock.Verify(r => r.AddAsync(It.Is<ActionLog>(l =>
-            l.Action == "PostCodeUpdated" && l.Details!.Contains("API"))), Times.Once);
+            l.Action == nameof(ActionType.PostCodeUpdated) && l.Details!.Contains(nameof(PostCodeSource.Api)))), Times.Once);
     }
 
     [Test]
